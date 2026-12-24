@@ -1,0 +1,10 @@
+# Local credentials and settings: never commit
+.env
+.env.*
+*.env
+tokens
+*.pem
+*.key
+__pycache__/
+env
+.venv/

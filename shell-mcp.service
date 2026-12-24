@@ -1,0 +1,32 @@
+[Unit]
+Description=shell-mcp: MCP shell for this host
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+Environment=HOME=/root
+EnvironmentFile=-/etc/shell-mcp/env
+# shell-mcp listens only on SHELL_MCP_HOST, a /32 on its own dummy interface
+# (shellmcp0), not on an address other machines share.
+# Port 8765 is reachable only from this host (nft table inet shell_mcp); Linux
+# would otherwise accept packets for the dummy address on any interface.
+# If any step fails (e.g. SHELL_MCP_HOST unset), the service does not start.
+# Load the dummy driver explicitly: some hosts don't autoload it
+# (kernel.modprobe empty). numdummies=0 so loading it adds no stray dummy0.
+# A no-op where it is already loaded or built in.
+ExecStartPre=/usr/sbin/modprobe dummy numdummies=0
+ExecStartPre=/bin/sh -c '/usr/sbin/ip link show shellmcp0 >/dev/null 2>&1 || /usr/sbin/ip link add shellmcp0 type dummy'
+ExecStartPre=/usr/sbin/ip addr flush dev shellmcp0
+ExecStartPre=/usr/sbin/ip addr add ${SHELL_MCP_HOST}/32 dev shellmcp0
+ExecStartPre=/usr/sbin/ip link set shellmcp0 up
+ExecStartPre=/usr/sbin/nft -f /etc/shell-mcp/shell-mcp.nft
+ExecStart=/opt/shell-mcp/venv/bin/python /opt/shell-mcp/server.py
+Restart=on-failure
+RestartSec=3
+# Jobs run in their own transient units (shell-mcp-job-*), so restarting or
+# stopping this service does not stop them.
+
+[Install]
+WantedBy=multi-user.target

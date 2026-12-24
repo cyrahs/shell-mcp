@@ -1,0 +1,15 @@
+#!/usr/sbin/nft -f
+# /etc/shell-mcp/shell-mcp.nft, loaded by shell-mcp.service before it starts.
+# Only this host may connect to the shell: local traffic (cloudflared) arrives
+# on "lo", so anything for port 8765 from another interface is dropped.
+# This is its own table. It never flushes the ruleset, so the rules of
+# firewalld, containers, Kubernetes and iptables stay as they are.
+# Change the port here too if SHELL_MCP_PORT is changed.
+table inet shell_mcp
+delete table inet shell_mcp
+table inet shell_mcp {
+	chain input {
+		type filter hook input priority filter - 10; policy accept;
+		iifname != "lo" tcp dport 8765 counter drop
+	}
+}

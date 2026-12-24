@@ -1,0 +1,3 @@
+# Secret scanning config (gitleaks): default rules. Never commit real credentials.
+[extend]
+useDefault = true

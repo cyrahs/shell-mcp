@@ -1,0 +1,14 @@
+[Unit]
+Description=cloudflared (host tunnel for shell-mcp)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+# The connector token stays in a 0600 file; `cloudflared service install TOKEN`
+# would put it in this unit's command line.
+ExecStart=/usr/bin/cloudflared --no-autoupdate tunnel run --token-file /etc/cloudflared/shell-tunnel-token
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
